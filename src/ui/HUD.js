@@ -38,6 +38,13 @@ export class HUD {
   render(ctx, p1, p2, roundTime = 90) {
     if (!p1 || !p2) return;
 
+    // Tepadagi yumshoq soya: fonda nima boʻlishidan qatʼi nazar jon chiziqlari va taymer aniq oʻqiladi
+    const band = ctx.createLinearGradient(0, 0, 0, 130);
+    band.addColorStop(0, 'rgba(20, 14, 10, 0.55)');
+    band.addColorStop(1, 'rgba(20, 14, 10, 0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 0, 1280, 130);
+
     this.renderHealthBar(ctx, p1, 36, 30, false);
     this.renderHealthBar(ctx, p2, 1280 - 36 - 420, 30, true);
     this.renderTimerAndRounds(ctx, roundTime);
