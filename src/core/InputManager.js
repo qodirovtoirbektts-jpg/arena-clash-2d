@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — Boshqaruv Boshqaruvchisi (InputManager)
+// Klaviatura va sensor tugmalardan kelgan buyruqlarni yigʻadi (1- va 2-oʻyinchi uchun alohida)
 export class InputManager {
   constructor() {
     this.keys = new Map();

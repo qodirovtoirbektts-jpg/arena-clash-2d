@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — 60Hz Fixed-Timestep Game Loop
+// Oʻyin sikli: fizika sekundiga 60 marta qatʼiy qadam bilan, chizish esa ekran tezligida
 export class GameLoop {
   constructor(onUpdate, onRender) {
     this.onUpdate = onUpdate; // update(dt)

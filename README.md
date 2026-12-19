@@ -1,139 +1,74 @@
-# ⚔️ Arena Clash 2D — Onlayn Multiplayer Jang Arenasi
+# Arena Clash
 
-**Arena Clash 2D** — bu real vaqt rejimida kichik kiber-arenada 2–4 nafar o'yinchining to'qnashuviga asoslangan, to'liq **Server-Authoritative** arxitekturada yaratilgan 2D multiplayer fighting arena o'yini.
+Brauzerda oʻynaladigan kichik 2D jang oʻyini. Uchta qahramon, uchta maydon: botga qarshi yoki doʻstingiz bilan bitta klaviaturada oʻynaysiz.
 
-> **Murakkablik:** Ekspert  
-> **Janr:** 2D Multiplayer / Fighting Arena  
-> **Platforma:** Windows va Web (HTML5 Canvas + Node.js WebSocket)  
-> **Boshqaruv:** `WASD` — harakat; `J/K` — hujumlar; `L` — maxsus skill; `Space` — dodge/dash.
+Oʻynash: https://arena-clash-2d.vercel.app
 
----
+![Bosh menyu](docs/menyu.png)
 
-## 🎮 Asosiy Imkoniyatlar va Mexanikalar
+## Qahramonlar
 
-1. **Server-Authoritative Game State (30 Hz Tick Rate):**
-   - Barcha harakatlar, to'qnashuvlar (collision), zarbalar, shikastlanish (damage) va o'lim serverda hal qilinadi.
-   - Tezlik xaki (Speed hack), devor orqali sakrash (Wall hack) va Cooldown bypass server tomonidan rad etiladi.
-2. **Client-Side Prediction va Server Reconciliation:**
-   - Mahalliy o'yinchi harakatlari hech qanday kechikishsiz (0 latency hissi) silliq boshqariladi.
-   - Server snapshotlari bilan nomuvofiqlik bo'lsa, xatolik silliq to'g'irlanadi (reconciliation error visual smoothing).
-3. **Entity Interpolation (Remote Players):**
-   - Raqiblarning harakati snapshot buferi (80–100ms) orqali `lerp` bilan silliq 60–144 FPSda chiziladi.
-4. **Tarmoq va Qayta Ulanish (Reconnect Support):**
-   - Tarmoq uzilsa yoki brauzer sahifasi yangilansa, `sessionToken` orqali 30 soniya ichida jonli matchga qayta ulanish mumkin.
-5. **3 Xil Muvozanatlangan Qahramonlar:**
-   - 🗡️ **Blaze Knight (Bruiser / Tank):** 120 HP, kuchli qilich zarbalari, *Inferno Dash* (35 dmg + i-frame).
-   - 🥷 **Shadow Ninja (Assassin / Mobility):** 95 HP, eng yuqori tezlik, ikki marta sakrash, masofaviy *Kunai*, *Shadow Strike* teleporti.
-   - ❄️ **Frost Mage (Zoner / Control):** 100 HP, *Frost Bolt*, 3 yo'nalishli *Ice Shard Wave*, maydonni sekinlashtiruvchi *Blizzard Nova*.
-6. **Lokal Prototip va Offline Rejimlar:**
-   - **👥 Lokal 2-O'yinchi (1 ta klaviaturada):** P1 (`WASD` + `J/K/L/Space`) vs P2 (`Strelkalar` + `U/I/O/Shift`).
-   - **🤖 AI Botga qarshi mashg'ulot:** Aqlli bot platformalar bo'ylab harakatlanadi, hujum qiladi, skill va dodgelardan foydalanadi.
-7. **Reyting (MMR), Matchmaking va Do'stlar Xonasi:**
-   - Elo algoritmi asosida avtomatik MMR hisoblash (+/- reyting).
-   - Do'stlar bilan o'ynash uchun unikal Room Code tizimi.
-   - Match yakunida to'liq statistika (zarar, knockoutlar, raundlar).
-8. **Audio va Vizual Effektlar:**
-   - Web Audio API orqali sintezlangan procedural tovushlar (tashqi audio fayllarsiz ishlaydi).
-   - Zarba zarrachalari, olov, muz kristallari, ekran silkinishi (screen shake) va suzuvchi zarar matnlari.
-9. **F3 Debug Inspector & Replay Tizimi:**
-   - `F3` tugmasi orqali FPS, Ping, Server Tick, Reconciliation xatolari sonini ko'rish.
-   - Serverda har bir match tick-by-tick yozib olinadi va `/api/replays` orqali saqlanadi.
+| Qahramon | Kimga mos | Maxsus usuli |
+| --- | --- | --- |
+| Olovli ritsar | Endi boshlaganlarga. Sekin, lekin joni koʻp va zarbasi ogʻir | Olovli hamla: oldinga otilib, yoʻlidagini urib ketadi |
+| Soya qotili | Tez oʻynashni yoqtirganlarga. Ikki marta sakraydi, uzoqdan pichoq otadi, joni kam | Soyadan oʻtish: bir zumda raqib orqasiga oʻtadi |
+| Muz sehrgari | Masofa saqlab oʻynaydiganlarga. Muz oʻqlari bilan raqibni yaqinlashtirmaydi | Muz portlashi: atrofidagilarni urib, sekinlashtiradi |
 
----
+Har bir qahramonda 3 tadan qurol bor. Ular `Q` tugmasi bilan almashtiriladi. Masalan, sehrgarning hassasi uzoqdan otadi, shpagasi esa yaqin jang uchun.
 
-## 🕹️ Boshqaruv Tugmalari (Controls)
+![Jang](docs/jang.png)
 
-### 1-O'yinchi (Onlayn yoki Lokal P1):
-| Harakat | Tugma | Tavsif |
-| :--- | :--- | :--- |
-| **Chapga / O'ngga** | `A` / `D` | Harakatlanish |
-| **Sakrash (Jump)** | `W` yoki `Space` | Sakrash (Ninja: 2 marta) |
-| **Pastga tushish** | `S` | Bir tomonlama platformalardan pastga tushish |
-| **Yengil hujum (Light)** | `J` | Tezkor yengil zarba / snaryad |
-| **Og'ir hujum (Heavy)** | `K` | Yuqori zararli kuchli zarba / kunai / muz to'lqini |
-| **Maxsus Skill** | `L` | Qahramonning asosiy maxsus qobiliyati |
-| **Dodge / Dash** | `Space` | Dushman zarbalaridan qochish (i-frame) |
+## Boshqaruv
 
-### 2-O'yinchi (Faqat Lokal 2-Player Rejimida):
-| Harakat | Tugma |
-| :--- | :--- |
-| **Harakat / Sakrash** | `Strelkalar` (Up, Down, Left, Right) |
-| **Yengil hujum** | `U` yoki `Num4` |
-| **Og'ir hujum** | `I` yoki `Num5` |
-| **Maxsus Skill** | `O` yoki `Num6` |
-| **Dodge / Dash** | `Shift` (O'ng) yoki `Num0` / `P` |
+| | 1-oʻyinchi | 2-oʻyinchi |
+| --- | --- | --- |
+| Yurish | `A` `D` | `←` `→` |
+| Sakrash | `W` | `↑` |
+| Platformadan tushish | `S` | `↓` |
+| Zarba (3 tagacha ketma-ket) | `J` | `N` |
+| Kuchli zarba | `K` | `M` |
+| Maxsus usul | `L` | `,` |
+| Blok | `U` | `/` |
+| Dumalab qochish | `Shift` | `.` |
+| Qurolni almashtirish | `Q` | `O` |
 
----
+`Escape` bosilsa oʻyin pauzaga qoʻyiladi, menyuda `Enter` bosilsa jang boshlanadi.
 
-## 🚀 Ishga Tushirish
+Blokni raqib urishidan sal oldin bossangiz, zarba qaytadi va raqib bir lahza gangib qoladi.
 
-### 1. Bog'liqliklarni o'rnatish
+Telefonda oʻyin gorizontal holatda oʻynaladi: chapda yurish dastagi, oʻngda tugmalar boʻladi.
+
+## Oʻyin haqida bir necha gap
+
+- Jang uch raunddan iborat, ikki raundda yutgan gʻolib boʻladi.
+- Botning uch xil qiyinligi bor. "Oson" darajada bot sekin oʻylaydi va tez-tez ikkilanadi. "Qiyin" darajada zarbalarni koʻproq qaytaradi.
+- Maydonda vaqti-vaqti bilan bonus chiqadi: yurak (+20 jon) yoki chaqmoq (6 soniya kuchliroq zarba). 12 soniyada olinmasa yoʻqoladi.
+- Botga qarshi gʻalaba va magʻlubiyatlar, sozlamalar shu brauzerda saqlanadi.
+
+## Ishga tushirish
+
+Kerak boʻladi: Node.js 18 yoki undan yangi.
+
 ```bash
 npm install
+npm run dev      # http://localhost:3000
+npm run build    # tayyor fayllar dist/ papkasiga yoziladi
 ```
 
-### 2. Serverni ishga tushirish
-```bash
-npm start
-```
-Brauzerda oching: **`http://localhost:3000`**
-
-### 3. Testlarni bajarish (Anti-Cheat, Reconnect, Load Test)
-```bash
-npm test
-```
-
----
-
-## 📂 Loyiha Strukturasi
+## Tuzilishi
 
 ```
-arena-clash-2d/
-├── shared/
-│   ├── constants.js          # Arena o'lchamlari, 30 Hz tick rate, platformalar
-│   ├── characters.js         # 3 ta qahramon parametrlari, HP, tezlik, hitboxlar
-│   ├── protocol.js           # WebSocket paket turlari va xabarlar
-│   ├── physics.js            # Deterministik AABB to'qnashuv va fizika
-│   └── combat.js             # Zarbani aniqlash, snaryadlar, status effektlar
-├── server/
-│   ├── index.js              # Express HTTP & WebSocket server
-│   ├── auth.js               # Profil, token va seans boshqaruvi
-│   ├── storage.js            # Elo MMR reytingi, statistika va replaylar
-│   ├── room.js               # Xona holati, ready, disconnect va reconnect taymeri
-│   ├── roomManager.js        # Xonalar yaratish va kodlarni boshqarish
-│   ├── matchmaking.js        # MMR asosida navbat va raqib tanlash
-│   ├── gameEngine.js         # Server-authoritative tsikl va lag compensation
-│   └── tests/
-│       ├── antiCheat.test.js # Speed hack va cooldown abuse sinovlari
-│       ├── reconnect.test.js # Uzilish va qayta ulanish sinovi
-│       ├── loadTest.js       # Ko'p klientli stress test
-│       └── runAllTests.js    # Barcha testlarni birlashtiruvchi skript
-├── client/
-│   ├── index.html            # Asosiy HTML interfeys
-│   ├── css/style.css         # Zamonaviy kiberpank dizayn
-│   └── js/
-│       ├── audio.js          # Web Audio API tovush effekti generatori
-│       ├── renderer.js       # Canvas 2D render, zarrachalar va VFX
-│       ├── input.js          # Klaviatura kiritish va sequence boshqaruvi
-│       ├── prediction.js     # Client prediction va server reconciliation
-│       ├── interpolation.js  # Remote entity silliq interpolatsiyasi
-│       ├── network.js        # WebSocket, ping RTT va auto-reconnect
-│       ├── localGame.js      # Lokal 1v1 va AI Bot dvigateli
-│       ├── ui.js             # Ekranlar va modallarni boshqarish
-│       └── main.js           # Klient asosiy o'yin tsikli
-├── docs/
-│   ├── ARCHITECTURE.md       # Bosqich 81: Tarmoq modeli va xavfsizlik
-│   └── DEPLOYMENT.md         # Bosqich 90: Linux VPS, Docker va Nginx qo'llanmasi
-├── Dockerfile                # Konteynerlash
-├── docker-compose.yml        # 1-buyruq bilan deploy
-└── package.json
+src/
+  main.js              oʻyin holatlari, raundlar, zarbalar
+  core/                oʻyin sikli, kamera, boshqaruv, ovoz, sozlamalar
+  entities/            qahramon, bot, snaryadlar, platformalar va bonus
+  render/              qahramonlar, arenalar va effektlarni chizish
+  ui/                  menyu, HUD, sensor tugmalar, iconkalar, uslublar
+  i18n/uz.js           menyudagi matnlar
 ```
 
----
+Rasm va ovoz fayllari yoʻq. Qahramonlar, maydonlar va iconkalar kodda chiziladi (Canvas va SVG). Musiqa va tovushlar esa Web Audio orqali brauzerning oʻzida yasaladi. Musiqada doira ritmi va torli cholgʻu ohangi bor.
 
-## 🛡️ Anti-Cheat va Qabul Qilish Mezonlari
+## Muallif
 
-1. **Server natijani tasdiqlaydi:** Barcha HP o'zgarishlari va g'alaba faqat server hisob-kitoblariga asoslanadi.
-2. **Qayta ulanish (Reconnect):** Tarmoq uzilsa, o'yinchi 30 soniya ichida o'yinni o'z o'rnidan davom ettira oladi.
-3. **Noto'g'ri klient harakati rad etiladi:** Ruxsat etilmagan tezlik, cooldown buzilishi yoki xaritadan tashqariga chiqish serverda to'xtatiladi.
-4. **Avval lokal prototip, keyin online:** Ikkala rejim ham tayyor va to'liq o'ynash mumkin.
+Toxa. Oʻyin oʻrganish va portfolio uchun yasalgan.

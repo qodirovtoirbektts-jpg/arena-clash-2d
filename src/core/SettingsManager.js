@@ -1,6 +1,6 @@
-// Arena Clash 2D v3.2 — Sozlamalar Boshqaruvchisi (SettingsManager)
+// Oʻyinchi sozlamalari brauzerda saqlanadi (saqlab boʻlmasa, standart qiymatlar ishlatiladi)
 export class SettingsManager {
-  static STORAGE_KEY = 'arena_clash_settings_v3.2';
+  static STORAGE_KEY = 'arena_clash_settings';
 
   static DEFAULTS = {
     graphicsQuality: 'medium', // 'low' | 'medium' | 'high'
@@ -8,6 +8,11 @@ export class SettingsManager {
     sfxVolume: 0.9,
     touchMode: 'auto',         // 'auto' | 'always' | 'off'
     powerupsEnabled: true,
+    music: true,
+    sfx: true,
+    shake: 1,                  // 1 | 0.5 | 0
+    difficulty: 'medium',
+    record: { wins: 0, losses: 0 },
     customHud: {
       btnScale: 'medium',      // 'small' | 'medium' | 'large'
       btnOpacity: 0.85,

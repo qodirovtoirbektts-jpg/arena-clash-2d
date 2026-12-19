@@ -1,5 +1,6 @@
-// Arena Clash 2D v3.2 — Sensor Boshqaruv (TouchControls.js)
+// Telefon uchun sensor boshqaruv: chapda dastak, oʻngda tugmalar
 import { inputManager } from '../core/InputManager.js';
+import { icons } from './icons.js';
 
 export class TouchControls {
   constructor(rootContainer) {
@@ -25,13 +26,13 @@ export class TouchControls {
         </div>
       </div>
       <div class="touch-buttons-zone">
-        <button class="t-btn t-btn-switch" data-action="switchWeapon">🔄<br><small>Qurol</small></button>
-        <button class="t-btn t-btn-light" data-action="lightAttack">J<br><small>Yengil</small></button>
-        <button class="t-btn t-btn-heavy" data-action="heavyAttack">K<br><small>Og'ir</small></button>
-        <button class="t-btn t-btn-skill" data-action="skill">L<br><small>Skill</small></button>
-        <button class="t-btn t-btn-dodge" data-action="dodge">Dodge</button>
-        <button class="t-btn t-btn-jump" data-action="jump">Sakrash</button>
-        <button class="t-btn t-btn-block" data-action="block">Parry</button>
+        <button class="t-btn t-btn-switch" data-action="switchWeapon" aria-label="Qurolni almashtirish">${icons.swap}<small>Qurol</small></button>
+        <button class="t-btn t-btn-light" data-action="lightAttack" aria-label="Zarba">${icons.slash}<small>Zarba</small></button>
+        <button class="t-btn t-btn-heavy" data-action="heavyAttack" aria-label="Kuchli zarba">${icons.heavy}<small>Kuchli</small></button>
+        <button class="t-btn t-btn-skill" data-action="skill" aria-label="Maxsus usul">${icons.spark}<small>Usul</small></button>
+        <button class="t-btn t-btn-dodge" data-action="dodge" aria-label="Qochish">${icons.dodge}<small>Qochish</small></button>
+        <button class="t-btn t-btn-jump" data-action="jump" aria-label="Sakrash">${icons.jump}<small>Sakrash</small></button>
+        <button class="t-btn t-btn-block" data-action="block" aria-label="Blok">${icons.shield}<small>Blok</small></button>
       </div>
     `;
 

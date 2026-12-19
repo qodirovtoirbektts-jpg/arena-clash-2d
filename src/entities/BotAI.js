@@ -1,126 +1,137 @@
-// Arena Clash 2D v3.2 — Aqlli Bot AI Tizimi (BotAI.js)
+// Bot raqib. Qiyinlik darajasi reaksiya tezligi, hujum tezligi va himoya ehtimoliga taʼsir qiladi.
+const PROFILES = {
+  easy:   { reaction: 0.42, parry: 0.05, attack: 0.40, block: 0.12, dodge: 0.20, hesitate: 0.30, aggro: 0.45 },
+  medium: { reaction: 0.32, parry: 0.12, attack: 0.52, block: 0.28, dodge: 0.40, hesitate: 0.18, aggro: 0.65 },
+  hard:   { reaction: 0.14, parry: 0.40, attack: 0.80, block: 0.60, dodge: 0.60, hesitate: 0.06, aggro: 0.85 },
+};
+
+const emptyInput = () => ({
+  moveX: 0,
+  moveY: 0,
+  face: 0,
+  jump: false,
+  drop: false,
+  lightAttack: false,
+  heavyAttack: false,
+  skill: false,
+  dodge: false,
+  block: false,
+  noParry: false,
+  taunt: false,
+  switchWeapon: false,
+});
+
 export class BotAI {
   constructor(difficulty = 'medium') {
-    this.difficulty = difficulty; // 'easy' | 'medium' | 'hard'
+    this.difficulty = difficulty;
+    this.p = PROFILES[difficulty] || PROFILES.medium;
     this.decisionTimer = 0;
-    this.reactionDelay = difficulty === 'hard' ? 0.08 : difficulty === 'medium' ? 0.16 : 0.30;
-
-    this.currentInput = {
-      moveX: 0,
-      moveY: 0,
-      jump: false,
-      drop: false,
-      lightAttack: false,
-      heavyAttack: false,
-      skill: false,
-      dodge: false,
-      block: false,
-      taunt: false,
-      switchWeapon: false,
-    };
+    this.restTimer = 0;      // hujumlar orasidagi tanaffus
+    this.chainCount = 0;     // ketma-ket berilgan yengil zarbalar
+    this.currentInput = emptyInput();
   }
 
   update(dt, bot, opponent, arenaObjects, projectiles = []) {
     this.decisionTimer -= dt;
-    if (this.decisionTimer > 0) return this.currentInput;
+    if (this.restTimer > 0) this.restTimer -= dt;
+    if (this.decisionTimer > 0) {
+      // Qaror oralig'ida bir martalik tugmalarni qayta bosmaymiz
+      const held = this.currentInput;
+      return { ...held, jump: false, lightAttack: false, heavyAttack: false, skill: false, dodge: false, switchWeapon: false };
+    }
 
-    this.decisionTimer = this.reactionDelay;
+    // Reaksiya vaqti biroz tebranadi, mashinadek bir xil boʻlmasligi uchun
+    this.decisionTimer = this.p.reaction * (0.75 + Math.random() * 0.5);
+    const input = emptyInput();
+    this.currentInput = input;
 
-    // Reset inputs
-    this.currentInput = {
-      moveX: 0,
-      moveY: 0,
-      jump: false,
-      drop: false,
-      lightAttack: false,
-      heavyAttack: false,
-      skill: false,
-      dodge: false,
-      block: false,
-      taunt: false,
-      switchWeapon: false,
-    };
-
-    if (bot.isDead || opponent.isDead) return this.currentInput;
+    if (bot.isDead || opponent.isDead) return input;
 
     const distX = opponent.x - bot.x;
     const distY = opponent.y - bot.y;
     const absDistX = Math.abs(distX);
     const absDistY = Math.abs(distY);
+    input.face = distX >= 0 ? 1 : -1;
 
-    // 1. Snaryadlardan himoyalanish (Sakrash yoki Parry)
+    // 1. Uchib kelayotgan snaryaddan qochish
     for (const proj of projectiles) {
-      if (proj.isActive && proj.ownerId !== bot.id) {
-        const pDist = Math.hypot(proj.x - bot.x, proj.y - bot.y);
-        if (pDist < 160) {
-          if (Math.random() < (this.difficulty === 'hard' ? 0.8 : 0.4)) {
-            this.currentInput.jump = true;
-          } else {
-            this.currentInput.block = true;
-          }
-          return this.currentInput;
-        }
+      if (proj.isActive && proj.ownerId !== bot.id && Math.hypot(proj.x - bot.x, proj.y - bot.y) < 170) {
+        if (Math.random() < this.p.dodge) input.jump = true;
+        else if (Math.random() < this.p.block) { input.block = true; input.noParry = Math.random() > this.p.parry; }
+        return input;
       }
     }
 
-    // 2. Maydondagi Power-up ga qarab harakatlanish
-    if (arenaObjects && arenaObjects.activePowerup && Math.random() < 0.4) {
+    // 2. Ikkilanish: baʼzan bot biroz chekinib, kutib turadi
+    if (Math.random() < this.p.hesitate) {
+      if (absDistX < 160) input.moveX = distX > 0 ? -1 : 1;
+      this.decisionTimer += 0.25;
+      return input;
+    }
+
+    // 3. Maydondagi bonus tomon yurish
+    if (arenaObjects && arenaObjects.activePowerup && Math.random() < 0.3) {
       const pUp = arenaObjects.activePowerup;
-      this.currentInput.moveX = pUp.x > bot.x ? 1 : -1;
-      if (pUp.y < bot.y - 40) {
-        this.currentInput.jump = true;
+      input.moveX = pUp.x > bot.x ? 1 : -1;
+      if (pUp.y < bot.y - 40) input.jump = true;
+      return input;
+    }
+
+    // 4. Raqib hujum qilyapti: himoya yoki qochish
+    if (opponent.isAttacking && absDistX < 120 && absDistY < 70) {
+      const r = Math.random();
+      if (r < this.p.block) {
+        input.block = true;
+        // Koʻp hollarda bot oddiy blok qiladi; mukammal qaytarish kamdan-kam
+        input.noParry = Math.random() > this.p.parry;
+        return input;
       }
-      return this.currentInput;
-    }
-
-    // 3. Masofani boshqarish (Spacing)
-    if (absDistX > 100) {
-      this.currentInput.moveX = distX > 0 ? 1 : -1;
-    } else if (absDistX < 45 && opponent.isAttacking) {
-      // Qochish / Dodge
-      this.currentInput.dodge = Math.random() < 0.6;
-      this.currentInput.moveX = distX > 0 ? -1 : 1;
-    }
-
-    // Balandlik farqi bo'lsa sakrash
-    if (distY < -60 && absDistX < 140) {
-      this.currentInput.jump = true;
-    } else if (distY > 60 && absDistX < 80) {
-      this.currentInput.drop = true;
-    }
-
-    // 4. Hujum va Qurol almashtirish qarorlari
-    if (bot.switchWeaponCooldown <= 0 && Math.random() < 0.08) {
-      // Masofaga qarab qurolni o'zgartirish
-      if (absDistX > 180 && bot.currentWeaponIndex === 0) {
-        this.currentInput.switchWeapon = true;
-      } else if (absDistX < 80 && bot.currentWeaponIndex !== 1) {
-        this.currentInput.switchWeapon = true;
+      if (r < this.p.block + this.p.dodge * 0.4 && bot.dodgeCooldown <= 0) {
+        input.dodge = true;
+        input.moveX = distX > 0 ? -1 : 1;
+        return input;
       }
     }
 
+    // 5. Masofa
+    if (absDistX > 95) {
+      if (Math.random() < this.p.aggro) input.moveX = distX > 0 ? 1 : -1;
+    }
+
+    if (distY < -60 && absDistX < 140) input.jump = true;
+    else if (distY > 60 && absDistX < 80) input.drop = true;
+
+    // 6. Qurol almashtirish
+    if (bot.switchWeaponCooldown <= 0 && Math.random() < 0.04) {
+      if ((absDistX > 180 && bot.currentWeaponIndex === 0) || (absDistX < 80 && bot.currentWeaponIndex !== 1)) {
+        input.switchWeapon = true;
+      }
+    }
+
+    // 7. Hujum
     if (absDistX < 95 && absDistY < 60) {
-      // Raqib zarba beryaptimi? Parry qilish imkoniyati
-      if (opponent.isAttacking && Math.random() < (this.difficulty === 'hard' ? 0.75 : 0.35)) {
-        this.currentInput.block = true;
-        return this.currentInput;
+      if (this.restTimer > 0 || Math.random() > this.p.attack) return input;
+
+      if (bot.skillCooldown <= 0 && Math.random() < 0.35) {
+        input.skill = true;
+        this.chainCount = 0;
+      } else if (bot.heavyCooldown <= 0 && Math.random() < 0.3) {
+        input.heavyAttack = true;
+        this.chainCount = 0;
+      } else {
+        input.lightAttack = true;
+        this.chainCount++;
       }
 
-      // Skill tayyor bo'lsa
-      if (bot.skillCooldown <= 0 && Math.random() < 0.6) {
-        this.currentInput.skill = true;
-      } else if (bot.heavyCooldown <= 0 && Math.random() < 0.45) {
-        this.currentInput.heavyAttack = true;
-      } else {
-        this.currentInput.lightAttack = true;
+      // Uchta zarbadan keyin bot nafas oladi, oʻyinchiga javob qaytarish imkoni qoladi
+      if (this.chainCount >= 3) {
+        this.chainCount = 0;
+        this.restTimer = 0.5 + Math.random() * 0.5;
       }
     } else if (absDistX > 200 && absDistX < 450 && bot.heroConfig.combat.heavyAttack.isProjectile) {
-      // Masofadan snaryad otish (Ninja Kunai / Mage Shard)
-      if (bot.heavyCooldown <= 0 && Math.random() < 0.5) {
-        this.currentInput.heavyAttack = true;
-      }
+      if (bot.heavyCooldown <= 0 && Math.random() < 0.4) input.heavyAttack = true;
     }
 
-    return this.currentInput;
+    return input;
   }
 }

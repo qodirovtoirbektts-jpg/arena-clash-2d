@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — Asosiy O'yin Boshqaruvchisi (main.js)
+// Oʻyinning asosiy fayli: holatlar (menyu, raund, natija), zarbalar va chizish tartibi
 import { GameLoop } from './core/GameLoop.js';
 import { inputManager } from './core/InputManager.js';
 import { settingsManager } from './core/SettingsManager.js';
@@ -30,39 +30,49 @@ const particleSystem = new ParticleSystem(250);
 const arenaRenderer = new ArenaRenderer();
 const fighterRenderer = new FighterRenderer();
 const arenaObjects = new ArenaObjects();
-const hud = new HUD(uiRoot); // Live Comms, Mini-Radar, Toast Stack
-const botAI = new BotAI('medium');
+const hud = new HUD();
+let botAI = new BotAI('medium');
 const attractBot1 = new BotAI('hard');
 const attractBot2 = new BotAI('hard');
 
 // O'yin holati
 let matchState = 'attract'; // 'attract' | 'round_start' | 'playing' | 'round_end' | 'match_over'
 let currentMode = 'vsBot';
+let currentDifficulty = 'medium';
+let currentArena = 'castle';
+let isPaused = false;
 let round = 1;
 let roundTime = 90;
 let roundEndTimer = 0;
 let isAnimeKo = false;
 let animeKoTimer = 0;
 
-let p1 = new Fighter('p1', 'Player 1', 'blaze_knight', 380, 1);
-let p2 = new Fighter('p2', 'Gladiator AI', 'shadow_ninja', 900, -1);
+let p1 = new Fighter('p1', '', 'blaze_knight', 380, 1);
+let p2 = new Fighter('p2', '', 'shadow_ninja', 900, -1);
 let projectiles = [];
 projectiles.ProjectileClass = Projectile;
 
 // Jangni boshlash
-function startMatch(mode, heroP1, heroP2) {
+function startMatch(mode, heroP1, heroP2, difficulty = 'medium', arena = currentArena) {
+  currentArena = arena;
+  arenaRenderer.setArena(arena);
+  arenaObjects.reset();
   currentMode = mode;
+  currentDifficulty = difficulty;
+  botAI = new BotAI(difficulty);
+  isPaused = false;
   round = 1;
   hud.round = 1;
   hud.p1Wins = 0;
   hud.p2Wins = 0;
 
-  p1 = new Fighter('p1', mode === 'localP2' ? '1-O\'YINCHI' : 'SIZ', heroP1, 380, 1);
-  p2 = new Fighter('p2', mode === 'localP2' ? '2-O\'YINCHI' : 'AI GLADIATOR', heroP2, 900, -1);
+  const heroName = (id) => (uz.heroes[id] && uz.heroes[id].name) || 'Raqib';
+  p1 = new Fighter('p1', mode === 'localP2' ? '1-oʻyinchi' : 'Siz', heroP1, 380, 1);
+  p2 = new Fighter('p2', mode === 'localP2' ? '2-oʻyinchi' : heroName(heroP2), heroP2, 900, -1);
+  p2.altLook = heroP1 === heroP2;
   projectiles = [];
   projectiles.ProjectileClass = Projectile;
 
-  hud.addToast('DUEL BOSHLANDI // ARENA ENGAGED', 'gold');
   startRound();
 }
 
@@ -95,8 +105,7 @@ function startRound() {
   projectiles = [];
   projectiles.ProjectileClass = Projectile;
 
-  hud.showBanner(`RAUND ${round} — JANG!`, 1.8);
-  hud.setCommsMessage(`RAUND ${round} // JANG HARAKATLARI BOSHLANDI`);
+  hud.showBanner(`${round}-raund`, 1.4);
 
   setTimeout(() => {
     if (matchState === 'round_start') {
@@ -121,19 +130,23 @@ function onRoundWon(winner, loser) {
   audioEngine.playKo();
   loop.setTimeScale(0.2, 0.9);
 
-  const victoryText = winner.id === 'p1' ? "SIZ G'ALABA QOZONDINGIZ!" : `${winner.name} G'ALABA QOZONDI!`;
+  let victoryText;
+  if (currentMode === 'vsBot') victoryText = winner.id === 'p1' ? 'Siz yutdingiz!' : `${winner.name} yutdi`;
+  else victoryText = `${winner.name} yutdi!`;
   hud.showBanner(victoryText, 2.2, 'hazard');
-  hud.setCommsMessage(`K.O. QAYD ETILDI // ${victoryText}`);
-  hud.addToast(`K.O. FINISHER // ${victoryText}`, 'crimson');
 }
 
 // Fixed Update sikli (60Hz)
 function onUpdate(dt) {
+  if (isPaused) return;
+  camera.shakeScale = settingsManager.get('shake') ?? 1;
   inputManager.update();
   camera.update(dt, p1, p2);
   particleSystem.update(dt);
   arenaRenderer.update(dt);
   arenaObjects.update(dt, particleSystem);
+  landingDust(p1);
+  landingDust(p2);
   hud.update(dt, p1, p2);
 
   if (animeKoTimer > 0) {
@@ -148,6 +161,7 @@ function onUpdate(dt) {
 
     p1.update(dt, b1Input, arenaObjects, projectiles, audioEngine, particleSystem);
     p2.update(dt, b2Input, arenaObjects, projectiles, audioEngine, particleSystem);
+    separateFighters(p1, p2);
 
     checkCombat(p1, p2);
     checkCombat(p2, p1);
@@ -180,6 +194,7 @@ function onUpdate(dt) {
 
     p1.update(dt, p1Input, arenaObjects, projectiles, audioEngine, particleSystem);
     p2.update(dt, p2Input, arenaObjects, projectiles, audioEngine, particleSystem);
+    separateFighters(p1, p2);
 
     arenaObjects.checkPowerupPickup(p1, particleSystem);
     arenaObjects.checkPowerupPickup(p2, particleSystem);
@@ -209,14 +224,19 @@ function onUpdate(dt) {
       if (hud.p1Wins >= 2 || hud.p2Wins >= 2) {
         matchState = 'match_over';
         const matchWinner = hud.p1Wins >= 2 ? p1 : p2;
-        menuManager.showMvp(matchWinner, {
-          maxCombo: Math.max(p1.maxComboInMatch, 3),
-          parryCount: p1.parryCount,
-          totalDamage: p1.totalDamageDealt,
-          accuracy: p1.totalAttacksFired > 0 ? Math.round((p1.hitsLanded / p1.totalAttacksFired) * 100) : 85,
-        }, () => {
-          startMatch(currentMode, p1.heroId, p2.heroId);
-        });
+        if (currentMode === 'vsBot') menuManager.recordResult(matchWinner === p1);
+        menuManager.showResult({
+          winner: matchWinner,
+          p1Wins: hud.p1Wins,
+          p2Wins: hud.p2Wins,
+          mode: currentMode,
+          stats: {
+            maxCombo: p1.maxComboInMatch,
+            parryCount: p1.parryCount,
+            totalDamage: p1.totalDamageDealt,
+            accuracy: p1.totalAttacksFired > 0 ? Math.round((p1.hitsLanded / p1.totalAttacksFired) * 100) : null,
+          },
+        }, () => startMatch(currentMode, p1.heroId, p2.heroId, currentDifficulty));
       } else {
         round++;
         hud.round = round;
@@ -226,9 +246,41 @@ function onUpdate(dt) {
   }
 }
 
+// Yerga tushganda oyoq ostidan chang koʻtariladi
+function landingDust(f) {
+  if (f.isGrounded && f._wasAirborne && f._fallSpeed > 300) {
+    const dust = currentArena === 'ice' ? '#ffffff' : currentArena === 'bamboo' ? '#d9b99a' : '#e8d2b4';
+    particleSystem.emit('dust', f.x - 14, f.y - 4, 3, { color: dust, speed: 60, angle: Math.PI, gravity: 0, size: 5, life: 0.4 });
+    particleSystem.emit('dust', f.x + 14, f.y - 4, 3, { color: dust, speed: 60, angle: 0, gravity: 0, size: 5, life: 0.4 });
+  }
+  f._wasAirborne = !f.isGrounded;
+  if (!f.isGrounded) f._fallSpeed = f.vy;
+}
+
+// Qahramonlar bir-birining ichiga kirmaydi va turgan joyida raqibga yuzlanadi
+function separateFighters(a, b) {
+  const dx = b.x - a.x;
+  const minDist = 56;
+  if (Math.abs(dx) < minDist && Math.abs(a.y - b.y) < 70 && !a.isDead && !b.isDead) {
+    const push = (minDist - Math.abs(dx)) / 2;
+    const dir = dx === 0 ? (a.facing > 0 ? 1 : -1) : Math.sign(dx);
+    // Devorga taqalgan qahramon oʻrniga ikkinchisi koʻproq suriladi
+    let pa = push, pb = push;
+    if ((a.x - dir * push) < 70 || (a.x - dir * push) > 1210) { pa = 0; pb = push * 2; }
+    if ((b.x + dir * push) < 70 || (b.x + dir * push) > 1210) { pb = 0; pa = push * 2; }
+    a.x = Math.max(70, Math.min(1210, a.x - dir * pa));
+    b.x = Math.max(70, Math.min(1210, b.x + dir * pb));
+  }
+  for (const [me, other] of [[a, b], [b, a]]) {
+    if (me.isGrounded && (me.state === 'idle' || me.state === 'block')) {
+      me.facing = other.x >= me.x ? 1 : -1;
+    }
+  }
+}
+
 // Zarba va To'qnashuv mantiqi
 function checkCombat(attacker, defender) {
-  if (!attacker.isAttacking || defender.isDead || defender.isInvulnerable) return;
+  if (!attacker.isAttacking || attacker.swingHit || defender.isDead || defender.isInvulnerable) return;
 
   const hitbox = attacker.getHitbox();
   if (!hitbox) return;
@@ -269,24 +321,26 @@ function checkCombat(attacker, defender) {
       loop.setTimeScale(0.25, 1.2);
       camera.triggerShake(16);
       audioEngine.playClash();
-      particleSystem.emit('spark', (attacker.x + defender.x) / 2, attacker.y - 40, 28, { color: '#ffd166', speed: 280 });
-      hud.addToast('QUROLLAR TO\'QNASHUVI (WEAPON CLASH)!', 'gold');
-      hud.setCommsMessage('TACTICAL ALERT // QUROLLAR TO\'QNASHUVI YUZ BERDI');
+      particleSystem.emit('spark', (attacker.x + defender.x) / 2, attacker.y - 60, 18, { color: '#ffd45c', speed: 320 });
+      particleSystem.addImpact((attacker.x + defender.x) / 2, attacker.y - 60, '#ffd45c', 1.3);
+      particleSystem.addDamageText((attacker.x + defender.x) / 2, attacker.y - 90, 'Qurollar toʻqnashdi', '#ffd166', false, 16);
+      attacker.swingHit = true;
+      defender.swingHit = true;
       attacker.vx = -attacker.facing * 160;
       defender.vx = -defender.facing * 160;
       return;
     }
 
     const hitResult = defender.takeDamage(dmg, kx, ky, attacker);
+    attacker.swingHit = true;
 
     if (hitResult === 'parry') {
       loop.triggerHitstop(0.08);
       camera.triggerShake(12);
       audioEngine.playParry();
-      particleSystem.emit('spark', defender.x + defender.facing * 20, defender.y - 40, 24, { color: '#ffd166', speed: 280 });
-      particleSystem.addDamageText(defender.x, defender.y - 60, 'MUKAMMAL PARRY!', '#ffd166', true);
-      hud.addToast('MUKAMMAL PARRY MUVAFFAQ QILINDI!', 'gold');
-      hud.setCommsMessage(`${defender.name}: MUKAMMAL PARRY MUVAFFAQ QILINDI`);
+      particleSystem.emit('spark', defender.x + defender.facing * 22, defender.y - 62, 12, { color: '#ffd45c', speed: 300 });
+      particleSystem.addImpact(defender.x + defender.facing * 22, defender.y - 62, '#ffd45c', 1);
+      particleSystem.addDamageText(defender.x, defender.y - 80, 'Qaytarildi!', '#ffd166', true);
     } else if (hitResult === true) {
       attacker.hitsLanded++;
       attacker.totalDamageDealt += dmg;
@@ -301,17 +355,12 @@ function checkCombat(attacker, defender) {
       const decalType = attacker.heroConfig.element === 'fire' ? 'scorch' : attacker.heroConfig.element === 'frost' ? 'frost' : 'shadow';
       arenaRenderer.addDecal(decalType, defender.x);
 
-      particleSystem.emit('spark', defender.x, defender.y - 40, 14, {
-        color: attacker.heroConfig.palette.accent,
-        speed: 200,
-      });
-      particleSystem.addDamageText(defender.x, defender.y - 40, Math.round(dmg), '#ff2e54', attacker.state === 'attack_heavy');
-
-      // Kombo Toast
-      if (attacker.currentComboCount === 3 || attacker.currentComboCount === 5 || attacker.currentComboCount === 8) {
-        hud.addToast(`[STREAK] ${attacker.currentComboCount}x COMBO RAMPAGE!`, 'violet');
-        hud.setCommsMessage(`${attacker.name}: ${attacker.currentComboCount}x KOMBO ZARBA BERILMOQDA`);
-      }
+      // Zarba tekkan joyda portlash va bir nechta uchqun
+      const heavyHit = attacker.state === 'attack_heavy' || attacker.state === 'skill';
+      const hx = defender.x - attacker.facing * 8, hy = defender.y - 62;
+      particleSystem.addImpact(hx, hy, heavyHit ? '#ffd45c' : '#fff4dc', heavyHit ? 1.15 : 0.75);
+      particleSystem.emit('spark', hx, hy, heavyHit ? 10 : 6, { color: attacker.heroConfig.palette.accent, speed: 260, angle: attacker.facing > 0 ? 0 : Math.PI });
+      particleSystem.addDamageText(defender.x, defender.y - 110, Math.round(dmg), '#ffe9c2', attacker.state === 'attack_heavy');
     }
   }
 }
@@ -335,8 +384,9 @@ function updateProjectiles(dt) {
       } else {
         audioEngine.playHit(false);
         arenaRenderer.addDecal(proj.element === 'frost' ? 'frost' : 'shadow', target.x);
-        particleSystem.emit('spark', target.x, target.y - 35, 14, { color: '#00e5ff', speed: 180 });
-        particleSystem.addDamageText(target.x, target.y - 40, proj.damage, '#00e5ff');
+        particleSystem.addImpact(proj.x, proj.y, proj.element === 'frost' ? '#d9f6ff' : '#e2d6ff', 0.8);
+        particleSystem.emit('spark', proj.x, proj.y, 8, { color: proj.element === 'frost' ? '#a7ebff' : '#c9b8ff', speed: 200 });
+        particleSystem.addDamageText(target.x, target.y - 110, proj.damage, '#ffe9c2');
       }
       projectiles.splice(i, 1);
     }
@@ -374,14 +424,37 @@ function onRender(alpha) {
 }
 
 // Boshqaruv va Menyularni yuklash
-const menuManager = new MenuManager(uiRoot, (mode, hero1, hero2) => {
-  startMatch(mode, hero1, hero2);
+const menuManager = new MenuManager(uiRoot, {
+  onStart: ({ mode, hero, rival, difficulty, arena }) => startMatch(mode, hero, rival, difficulty, arena),
+  onMenu: backToMenu,
+});
+
+// Menyuga qaytish: orqa fonda yana ikki bot jang qiladi
+function backToMenu() {
+  isPaused = false;
+  matchState = 'attract';
+  hud.p1Wins = 0;
+  hud.p2Wins = 0;
+  p1 = new Fighter('p1', '', p1.heroId, 380, 1);
+  p2 = new Fighter('p2', '', p2.heroId, 900, -1);
+  p2.altLook = p1.heroId === p2.heroId;
+  projectiles = [];
+  projectiles.ProjectileClass = Projectile;
+}
+
+// Escape — pauza
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape' || matchState !== 'playing' && matchState !== 'round_start') return;
+  if (document.querySelector('.modal')) return;
+  isPaused = true;
+  menuManager.showPause(() => { isPaused = false; }, () => { menuManager.show(); backToMenu(); });
 });
 
 const touchControls = new TouchControls(uiRoot);
 
 // Game Loop ni ishga tushirish
 const loop = new GameLoop(onUpdate, onRender);
+if (import.meta.env.DEV) window.__arena = () => ({ p1, p2, matchState, arenaObjects, particleSystem });
 loop.start();
 
 // Mobil ekranining gorizontal (Landscape) holatini tekshirish
@@ -400,4 +473,3 @@ window.addEventListener('resize', checkOrientation);
 window.addEventListener('orientationchange', checkOrientation);
 checkOrientation();
 
-console.log(`${uz.appName} v3.2 — Cyber-Tactical Arena to'liq ishga tushirildi!`);

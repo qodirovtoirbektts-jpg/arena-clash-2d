@@ -1,9 +1,9 @@
-// Arena Clash 2D v3.2 — Qahramonlar Balansi va Rig Konfiguratsiyasi (heroes.config.js)
+// Qahramonlar Balansi va Rig Konfiguratsiyasi (heroes.config.js)
 
 export const HEROES_CONFIG = {
   blaze_knight: {
     id: "blaze_knight",
-    name: "Olovli Ritsar",
+    name: "Olovli ritsar",
     role: "tank",
     element: "fire",
 
@@ -19,8 +19,8 @@ export const HEROES_CONFIG = {
       armorDark: "#262428",
       armorMid: "#3A3639",
       armorLight: "#4A4346",
-      accent: "#FF5A1F",       // Magma yoriqlari
-      glow: "#FF6A00",         // Rim lighting
+      accent: "#d8432f",       // Magma yoriqlari
+      glow: "#d8432f",         // Rim lighting
       cloth: "#8B1E1E",        // Yirtilgan to'q qizil plash
       eyeGlow: "#FFAA00",      // Ko'z chaqnashi
       weaponMetal: "#A6A2A8",  // Temir tig'
@@ -29,9 +29,9 @@ export const HEROES_CONFIG = {
 
     // 3 xil qurollar to'plami (1-tugma bilan almashtiriladi)
     weapons: [
-      { id: "sword", name: "Olovli Katta Qilich", icon: "⚔️", damage: 12, heavyDamage: 24, range: 74, knockback: 380, description: "Muvozanatli og'ir qilich" },
-      { id: "hammer", name: "Magma Jang Bolg'asi", icon: "🔨", damage: 17, heavyDamage: 34, range: 56, knockback: 500, description: "Vazmin, kuchli ezuvchi bolg'a" },
-      { id: "halberd", name: "Olovli Halberd Nayza", icon: "🔱", damage: 11, heavyDamage: 22, range: 96, knockback: 300, description: "Uzoq masofali zarba nayzasi" },
+      { id: "sword", name: "Olovli qilich", damage: 12, heavyDamage: 24, range: 74, knockback: 380, description: "Tez ham, ogʻir ham emas — oʻrtacha qurol" },
+      { id: "hammer", name: "Magma bolgʻasi", damage: 17, heavyDamage: 34, range: 56, knockback: 500, description: "Sekin, lekin har zarbasi qattiq tegadi" },
+      { id: "halberd", name: "Oybolta", damage: 11, heavyDamage: 22, range: 96, knockback: 300, description: "Uzun dasta: raqibni uzoqdan ushlab turadi" },
     ],
 
     // Qurol va zarba parametrlari
@@ -108,7 +108,7 @@ export const HEROES_CONFIG = {
 
   shadow_ninja: {
     id: "shadow_ninja",
-    name: "Soya Qotili",
+    name: "Soya qotili",
     role: "assassin",
     element: "shadow",
 
@@ -122,8 +122,8 @@ export const HEROES_CONFIG = {
       armorDark: "#131418",
       armorMid: "#1A1B22",
       armorLight: "#353846",
-      accent: "#9333EA",       // Binafsha jiyaklar
-      glow: "#A855F7",         // Rim lighting
+      accent: "#8a7fe0",       // Binafsha jiyaklar
+      glow: "#8a7fe0",         // Rim lighting
       cloth: "#4A1D96",        // Uzun binafsha sharf
       eyeGlow: "#C084FC",      // Ko'z nuri
       weaponMetal: "#7E22CE",  // Egri binafsha xanjar
@@ -132,9 +132,9 @@ export const HEROES_CONFIG = {
 
     // 3 xil qurollar to'plami (1-tugma bilan almashtiriladi)
     weapons: [
-      { id: "katana", name: "Ninjato Soya Qilichi", icon: "🗡️", damage: 9, heavyDamage: 20, range: 64, knockback: 240, description: "O'tkir tezkor katana qilichi" },
-      { id: "daggers", name: "Egizak Soya Xanjarlari", icon: "⚔️", damage: 7, heavyDamage: 16, range: 48, knockback: 180, description: "Chaqqon ketma-ket kesuvchi xanjarlar" },
-      { id: "kusarigama", name: "Kusarigama Zanjirli O'roq", icon: "⛓️", damage: 11, heavyDamage: 22, range: 92, knockback: 350, description: "Uzoq masofali zanjirli o'roq" },
+      { id: "katana", name: "Katana", damage: 9, heavyDamage: 20, range: 64, knockback: 240, description: "Yengil va tez qilich" },
+      { id: "daggers", name: "Qoʻsh xanjar", damage: 7, heavyDamage: 16, range: 48, knockback: 180, description: "Juda yaqindan, ketma-ket urish uchun" },
+      { id: "kusarigama", name: "Zanjirli oʻroq", damage: 11, heavyDamage: 22, range: 92, knockback: 350, description: "Zanjiri tufayli uzoqqa yetadi" },
     ],
 
     combat: {
@@ -210,7 +210,7 @@ export const HEROES_CONFIG = {
 
   frost_mage: {
     id: "frost_mage",
-    name: "Muz Sehrgari",
+    name: "Muz sehrgari",
     role: "mage",
     element: "frost",
 
@@ -225,8 +225,8 @@ export const HEROES_CONFIG = {
       armorDark: "#0B1528",
       armorMid: "#0E1E3A",
       armorLight: "#1E3A5F",
-      accent: "#38BDF8",       // Muz kristallari
-      glow: "#22D3EE",         // Rim lighting
+      accent: "#5fa0e0",       // Muz kristallari
+      glow: "#5fa0e0",         // Rim lighting
       cloth: "#0369A1",        // Kristall qirovli mantiya
       eyeGlow: "#E0F2FE",      // Moviy oq muz nuri
       weaponMetal: "#94A3B8",  // Kristall muz asosi
@@ -235,9 +235,9 @@ export const HEROES_CONFIG = {
 
     // 3 xil qurollar to'plami (1-tugma bilan almashtiriladi)
     weapons: [
-      { id: "staff", name: "Kristall Muz Asosi", icon: "🪄", damage: 9, heavyDamage: 21, range: 240, knockback: 220, isRanged: true, description: "Sehrli muz o'qlari otuvchi hassa" },
-      { id: "rapier", name: "Muz Kristall Shpagasi", icon: "🤺", damage: 13, heavyDamage: 25, range: 68, knockback: 280, isRanged: false, description: "Muzlatuvchi o'tkir sanchish" },
-      { id: "glaive", name: "Muzli Arktik Kosa", icon: "🪓", damage: 15, heavyDamage: 28, range: 88, knockback: 380, isRanged: false, description: "Keng radiusli muz zarbasi" },
+      { id: "staff", name: "Muz hassa", damage: 9, heavyDamage: 21, range: 240, knockback: 220, isRanged: true, description: "Muz oʻqlarini otadi" },
+      { id: "rapier", name: "Muz shpaga", damage: 13, heavyDamage: 25, range: 68, knockback: 280, isRanged: false, description: "Yaqin jang uchun ingichka tigʻ" },
+      { id: "glaive", name: "Muz oʻrogʻi", damage: 15, heavyDamage: 28, range: 88, knockback: 380, isRanged: false, description: "Keng yoy boʻylab kesadi" },
     ],
 
     combat: {

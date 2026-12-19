@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — Snaryadlar Tizimi (Projectile.js)
+// Uchib boruvchi snaryadlar: ninjaning kunaisi va sehrgarning muz oʻqlari
 export class Projectile {
   constructor(options) {
     this.ownerId = options.ownerId; // 'p1' | 'p2'
@@ -35,9 +35,9 @@ export class Projectile {
     this.trailTimer += dt;
     if (this.trailTimer > 0.04 && particleSystem) {
       this.trailTimer = 0;
-      let color = '#FF5A1F';
-      if (this.element === 'shadow') color = '#A855F7';
-      if (this.element === 'frost') color = '#22D3EE';
+      let color = '#ffb347';
+      if (this.element === 'shadow') color = '#c9b8ff';
+      if (this.element === 'frost') color = '#d9f6ff';
 
       particleSystem.emit('spark', this.x, this.y, 2, {
         color,
@@ -52,7 +52,7 @@ export class Projectile {
       this.isActive = false;
       if (particleSystem) {
         particleSystem.emit('spark', this.x, this.y, 6, {
-          color: this.element === 'frost' ? '#22D3EE' : '#FFAA00',
+          color: this.element === 'frost' ? '#d9f6ff' : '#e9e1cf',
           speed: 140,
         });
       }
@@ -80,34 +80,38 @@ export class Projectile {
 
   render(ctx) {
     if (!this.isActive) return;
+    const dir = this.vx >= 0 ? 1 : -1;
     ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#2a1d14';
 
     if (this.type === 'kunai') {
-      ctx.fillStyle = '#C084FC';
-      ctx.shadowColor = '#A855F7';
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.element === 'frost') {
-      ctx.fillStyle = '#E0F2FE';
-      ctx.strokeStyle = '#22D3EE';
-      ctx.lineWidth = 2;
-      ctx.shadowColor = '#38BDF8';
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      // Kunai: uchli tigʻ, bint oʻralgan dasta va halqa
+      ctx.scale(dir, 1);
+      ctx.fillStyle = '#e9e1cf';
+      ctx.fillRect(-16, -2.5, 10, 5);
+      ctx.strokeRect(-16, -2.5, 10, 5);
+      ctx.beginPath(); ctx.arc(-19, 0, 3.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#dfe6ec';
+      ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(16, 0); ctx.lineTo(-6, 5); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Orqasidagi tezlik chiziqlari
+      ctx.strokeStyle = 'rgba(201, 184, 255, 0.7)';
+      ctx.lineCap = 'round';
+      for (const yy of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(-26, yy); ctx.lineTo(-38 - Math.abs(yy), yy); ctx.stroke(); }
     } else {
-      ctx.fillStyle = '#FFAA00';
-      ctx.shadowColor = '#FF5A1F';
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fill();
+      // Muz kristali — aylanib uchadi; kuchli zarba kattaroq
+      const big = this.type === 'frost_shard';
+      const r = big ? 12 : 8;
+      ctx.rotate(performance.now() / 120 * dir);
+      ctx.fillStyle = '#bfefff';
+      ctx.beginPath(); ctx.moveTo(0, -r * 1.4); ctx.lineTo(r, 0); ctx.lineTo(0, r * 1.4); ctx.lineTo(-r, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(0, -r * 1.1); ctx.lineTo(r * 0.35, -r * 0.2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
     }
-
     ctx.restore();
   }
 }

@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — Kinematik Yaqin Kamera Tizimi (Cinematic Close-Up Camera)
+// Kamera: ikkala qahramonni kadrda ushlaydi, zarbada silkinadi, nokautda yaqinlashadi
 export class Camera {
   constructor(virtualWidth = 1280, virtualHeight = 720) {
     this.virtualWidth = virtualWidth;
@@ -27,6 +27,8 @@ export class Camera {
   }
 
   triggerShake(intensity = 10) {
+    intensity *= this.shakeScale ?? 1;
+    if (intensity <= 0) return;
     this.shakeIntensity = Math.min(26, Math.max(this.shakeIntensity, intensity));
   }
 
@@ -47,26 +49,19 @@ export class Camera {
         this.targetZoom = 2.10;
       }
     } else {
-      // 2. Ikkala jangchi markazini yaqindan kuzatish
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2 - 50;
+      // 2. Ikkala qahramon va ularning boshi ustidagi joy kadrga albatta sigʻadi
+      const left = Math.min(p1.x, p2.x) - 170;
+      const right = Math.max(p1.x, p2.x) + 170;
+      const top = Math.min(p1.y, p2.y) - 190;
+      const bottom = 580;
+      const fitZoom = Math.min(this.virtualWidth / (right - left), this.virtualHeight / (bottom - top));
+      this.targetZoom = Math.max(1.0, Math.min(this.maxZoom, fitZoom));
 
-      // Maydon chegaralari ichida ushlab turish
-      this.targetX = Math.max(340, Math.min(940, midX));
-      this.targetY = Math.max(360, Math.min(480, midY));
-
-      // 3. Masofaga qarab kinematik zoom
-      const distX = Math.abs(p1.x - p2.x);
-      const distY = Math.abs(p1.y - p2.y);
-      const maxDist = Math.max(distX, distY * 1.4);
-
-      if (maxDist > 550) {
-        this.targetZoom = Math.max(this.minZoom, 1.45 - (maxDist - 550) / 1000);
-      } else if (maxDist < 260) {
-        this.targetZoom = Math.min(this.maxZoom, 1.45 + (260 - maxDist) / 450);
-      } else {
-        this.targetZoom = 1.45;
-      }
+      // Kamera arena chegarasidan tashqariga chiqmaydi
+      const halfW = this.virtualWidth / 2 / this.targetZoom;
+      const halfH = this.virtualHeight / 2 / this.targetZoom;
+      this.targetX = Math.max(halfW, Math.min(this.virtualWidth - halfW, (left + right) / 2));
+      this.targetY = Math.max(halfH, Math.min(this.virtualHeight - halfH, (top + bottom) / 2));
     }
 
     // Yumshoq garmonik silliqlash (Spring Lerp)

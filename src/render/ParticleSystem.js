@@ -1,10 +1,11 @@
-// Arena Clash 2D v3.2 — Object-Pooled Zarralar Tizimi (ParticleSystem.js)
+// Zarralar: uchqunlar, chang, tutun, zarba portlashlari va suzuvchi raqamlar
 export class ParticleSystem {
   constructor(maxParticles = 200) {
     this.maxParticles = maxParticles;
     this.particles = [];
     this.pool = [];
     this.floatingTexts = [];
+    this.impacts = [];
 
     for (let i = 0; i < maxParticles; i++) {
       this.pool.push({
@@ -40,9 +41,9 @@ export class ParticleSystem {
       p.color = options.color || '#FF5A1F';
       p.size = options.size || (2 + Math.random() * 4);
       p.drag = options.drag || 0.96;
-      p.gravity = options.gravity || 200;
+      p.gravity = options.gravity ?? 200;
 
-      const speed = options.speed || (100 + Math.random() * 200);
+      const speed = options.speed ? options.speed * (0.45 + Math.random() * 0.75) : (100 + Math.random() * 200);
       const angle = options.angle !== undefined ? options.angle + (Math.random() * 0.6 - 0.3) : Math.random() * Math.PI * 2;
       p.vx = Math.cos(angle) * speed;
       p.vy = Math.sin(angle) * speed;
@@ -56,15 +57,23 @@ export class ParticleSystem {
     }
   }
 
+  // Komikslardagidek zarba portlashi (yulduz shakli, qisqa vaqt kattalashadi)
+  addImpact(x, y, color = '#fff4dc', size = 1) {
+    this.impacts.push({ x, y, color, size, life: 0.18, maxLife: 0.18, rot: Math.random() * Math.PI });
+    if (this.impacts.length > 12) this.impacts.shift();
+  }
+
   // Suzuvchi zarar raqamlari
-  addDamageText(x, y, text, color = '#FF4757', isCrit = false) {
+  addDamageText(x, y, text, color = '#FF4757', isCrit = false, size = null) {
+    // Bir vaqtda chiqqan yozuvlar ustma-ust tushmasligi uchun yuqoriroqqa suriladi
+    const nearby = this.floatingTexts.filter(t => Math.abs(t.x - x) < 70 && t.life > t.maxLife * 0.4).length;
     this.floatingTexts.push({
-      x: x + (Math.random() * 24 - 12),
-      y: y - 20,
+      x: x + (Math.random() * 16 - 8),
+      y: y - 20 - nearby * 24,
       text: String(text),
       color,
       isCrit,
-      size: isCrit ? 26 : 18,
+      size: size || (isCrit ? 26 : 19),
       life: 0.8,
       maxLife: 0.8,
       vy: -60,
@@ -92,6 +101,11 @@ export class ParticleSystem {
       p.alpha = Math.max(0, p.life / p.maxLife);
     }
 
+    for (let i = this.impacts.length - 1; i >= 0; i--) {
+      this.impacts[i].life -= dt;
+      if (this.impacts[i].life <= 0) this.impacts.splice(i, 1);
+    }
+
     // 2. Suzuvchi matnlar
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
@@ -106,23 +120,58 @@ export class ParticleSystem {
   }
 
   render(ctx) {
-    // Zarralar
+    ctx.save();
+    ctx.lineCap = 'round';
     for (const p of this.particles) {
-      ctx.save();
       ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-
       if (p.type === 'spark') {
-        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-      } else if (p.type === 'smoke' || p.type === 'steam') {
+        // Harakat yoʻnalishida choʻzilgan chiziqcha
+        const len = Math.min(14, Math.hypot(p.vx, p.vy) * 0.04 + 3);
+        const a = Math.atan2(p.vy, p.vx);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(2, p.size * 0.8);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (2 - p.alpha), 0, Math.PI * 2);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - Math.cos(a) * len, p.y - Math.sin(a) * len);
+        ctx.stroke();
+      } else if (p.type === 'smoke' || p.type === 'dust' || p.type === 'steam') {
+        // Yumshoq chang bulutchasi — vaqt oʻtishi bilan kattalashib, soʻnadi
+        ctx.globalAlpha = p.alpha * 0.7;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (2.2 - p.alpha), 0, Math.PI * 2);
         ctx.fill();
       } else {
+        ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    ctx.restore();
+
+    // Zarba portlashlari
+    for (const im of this.impacts) {
+      const k = 1 - im.life / im.maxLife;
+      const r = (16 + k * 26) * im.size;
+      ctx.save();
+      ctx.globalAlpha = 1 - k * 0.6;
+      ctx.translate(im.x, im.y);
+      ctx.rotate(im.rot);
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const rr = i % 2 === 0 ? r : r * 0.45;
+        const ang = (i / 16) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      ctx.closePath();
+      ctx.fillStyle = im.color;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#2a1d14';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -132,10 +181,12 @@ export class ParticleSystem {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = ft.color;
-      ctx.font = `bold ${ft.size}px sans-serif`;
+      ctx.font = `800 ${ft.size}px Rubik, "Trebuchet MS", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.shadowColor = '#000000';
-      ctx.shadowBlur = 6;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(20, 14, 10, 0.9)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
     }

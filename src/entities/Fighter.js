@@ -1,4 +1,4 @@
-// Arena Clash 2D v3.2 — Jangchi Holat Mashinasi (Fighter.js)
+// Qahramon holati: harakat, zarbalar, himoya va fizika
 import { HEROES_CONFIG, GAMEPLAY_CONFIG } from './heroes.config.js';
 
 export class Fighter {
@@ -60,11 +60,14 @@ export class Fighter {
     this.width = 44;
     this.height = 104;
 
+    // Bitta zarba raqibga faqat bir marta tegadi
+    this.swingHit = false;
+
     // 3 xil qurollar tizimi
     this.currentWeaponIndex = 0;
     this.switchWeaponCooldown = 0;
 
-    // Shadow Fight uslubidagi sharpalar (Afterimages / Ghost trails)
+    // Tez harakatda qoladigan izlar (qahramonning xira nusxalari)
     this.afterimages = [];
     this.afterimageTimer = 0;
 
@@ -99,7 +102,7 @@ export class Fighter {
   getCurrentWeapon() {
     const weapons = this.heroConfig.weapons;
     if (!weapons || weapons.length === 0) {
-      return { id: 'default', name: 'Standart Qurol', icon: '⚔️', damage: 10, heavyDamage: 20, range: 68, knockback: 320 };
+      return { id: 'default', name: 'Standart Qurol', damage: 10, heavyDamage: 20, range: 68, knockback: 320 };
     }
     return weapons[this.currentWeaponIndex % weapons.length];
   }
@@ -121,16 +124,10 @@ export class Fighter {
 
     if (particles) {
       particles.emit('spark', this.x + this.facing * 16, this.y - 45, 14, {
-        color: this.heroConfig.palette.glow || '#00e5ff',
+        color: '#fff4dc',
         speed: 140
       });
-      particles.addDamageText(
-        this.x,
-        this.y - 82,
-        `${currentWeapon.icon} ${currentWeapon.name.toUpperCase()}`,
-        this.heroConfig.palette.glow || '#ffd166',
-        true
-      );
+      particles.addDamageText(this.x, this.y - 112, currentWeapon.name, '#f4efe6', false, 14);
     }
   }
 
@@ -296,7 +293,7 @@ export class Fighter {
     if (input.block && this.stamina > 10) {
       if (this.state !== 'block') {
         this.state = 'block';
-        this.parryTimer = 0.20; // 200ms ichida zarba kelsa Perfect Parry
+        this.parryTimer = input.noParry ? 0 : 0.20; // 200ms ichida zarba kelsa mukammal qaytarish
       }
       this.stamina -= GAMEPLAY_CONFIG.stamina.blockDrainRate * dt;
       this.staminaRegenDelay = 0.6;
@@ -317,7 +314,14 @@ export class Fighter {
       this.iFrameTimer = cfg.iFrameDuration;
       this.vx = this.facing * this.heroConfig.speed * cfg.speedMultiplier;
       if (audio) audio.playDodge();
-      if (particles) particles.emit('smoke', this.x, this.y - 30, 8, { color: '#6B7280', speed: 80 });
+      if (particles) particles.emit('dust', this.x, this.y - 10, 8, { color: '#e8d2b4', speed: 80, gravity: 0, size: 5 });
+      return;
+    }
+
+    // Qochish harakati oxirigacha davom etadi
+    if (this.state === 'dodge') {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) this.state = 'idle';
       return;
     }
 
@@ -333,7 +337,7 @@ export class Fighter {
       if (this.stateTimer <= 0) {
         this.state = 'idle';
         this.skillCooldown = 0; // Omon qolsa skill cooldown darhol nollanadi!
-        if (particles) particles.addDamageText(this.x, this.y - 50, 'SKILL TAYYOR!', '#34D399', true);
+        if (particles) particles.addDamageText(this.x, this.y - 50, 'Usul tayyor', '#34D399', false, 15);
       }
       return;
     }
@@ -372,8 +376,11 @@ export class Fighter {
       this.jumpCount++;
       this.state = 'jump';
       if (audio) audio.playJump();
-      if (particles) particles.emit('spark', this.x, this.y, 6, { color: '#E5E7EB', speed: 60 });
+      if (particles) particles.emit('dust', this.x, this.y - 4, 5, { color: '#e8d2b4', speed: 50, gravity: 0, size: 4, life: 0.35 });
     }
+
+    // Bot raqibga yuzlanadi (yaqin masofada joyida turganda ham)
+    if (input.face && input.moveX === 0) this.facing = input.face;
 
     // Gorizontal harakat (A / D)
     let moveSpeed = this.heroConfig.speed;
@@ -395,6 +402,7 @@ export class Fighter {
 
   executeLightAttack(audio, projectiles, particles) {
     this.totalAttacksFired++;
+    this.swingHit = false;
     this.comboStep = (this.comboStep % 3) + 1;
     this.comboWindowTimer = 0.55;
     this.state = 'attack_light';
@@ -419,6 +427,7 @@ export class Fighter {
 
   executeHeavyAttack(audio, projectiles, particles) {
     this.totalAttacksFired++;
+    this.swingHit = false;
     const cfg = this.heroConfig.combat.heavyAttack;
     const weapon = this.getCurrentWeapon();
     this.state = 'attack_heavy';
@@ -443,6 +452,7 @@ export class Fighter {
 
   executeSkill(audio, projectiles, particles) {
     this.totalAttacksFired++;
+    this.swingHit = false;
     const cfg = this.heroConfig.combat.skill;
     this.state = 'skill';
     this.stateTimer = cfg.duration;
@@ -453,17 +463,17 @@ export class Fighter {
       this.iFrameTimer = cfg.iFrameDuration || 0.25;
       this.vx = this.facing * cfg.dashSpeed;
       if (audio) audio.playFireball();
-      if (particles) particles.emit('spark', this.x, this.y - 30, 24, { color: '#FF5A1F', speed: 280 });
+      if (particles) particles.emit('spark', this.x, this.y - 50, 16, { color: '#ffb347', speed: 280 });
     } else if (this.heroId === 'shadow_ninja') {
       // Shadow Teleport (Raqib ortiga o'tish)
       this.iFrameTimer = 0.20;
       this.x += this.facing * 280;
       if (audio) audio.playSlash(true);
-      if (particles) particles.emit('smoke', this.x, this.y - 30, 20, { color: '#A855F7', speed: 180 });
+      if (particles) particles.emit('smoke', this.x, this.y - 50, 14, { color: '#8a7fe0', speed: 140, gravity: 0, size: 6 });
     } else if (this.heroId === 'frost_mage') {
       // Frost Nova
       if (audio) audio.playIceShard();
-      if (particles) particles.emit('spark', this.x, this.y - 35, 32, { color: '#22D3EE', speed: 300 });
+      if (particles) particles.emit('spark', this.x, this.y - 55, 22, { color: '#bfefff', speed: 300 });
     }
   }
 
@@ -475,6 +485,8 @@ export class Fighter {
     this.y += this.vy * dt;
 
     // Asosiy yer bilan to'qnashuv
+    const wasGrounded = this.isGrounded;
+    this.isGrounded = false;
     if (this.y >= GAMEPLAY_CONFIG.groundY) {
       this.y = GAMEPLAY_CONFIG.groundY;
       this.vy = 0;
@@ -497,14 +509,17 @@ export class Fighter {
       }
     }
 
+    // Yerga tushganda sakrash holati tugaydi
+    if (this.isGrounded && !wasGrounded && this.state === 'jump') this.state = 'idle';
+
     // Devordan sakrash (Wall Bounce)
-    if (this.x < 40) {
-      this.x = 40;
+    if (this.x < 70) {
+      this.x = 70;
       if (this.state === 'hitstun' && Math.abs(this.vx) > 150) {
         this.vx = Math.abs(this.vx) * 0.7; // Ortga qaytish
       }
-    } else if (this.x > 1240) {
-      this.x = 1240;
+    } else if (this.x > 1210) {
+      this.x = 1210;
       if (this.state === 'hitstun' && Math.abs(this.vx) > 150) {
         this.vx = -Math.abs(this.vx) * 0.7;
       }
